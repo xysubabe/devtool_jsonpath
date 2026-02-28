@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JSONPath 语法完整示例</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f7fa;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            padding: 40px;
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 28px;
+        }
+        h2 {
+            color: #667eea;
+            margin: 30px 0 15px;
+            font-size: 20px;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+        .example-data {
+            background: #282a36;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+            overflow-x: auto;
+        }
+        .example-data pre {
+            color: #f8f8f2;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 13px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 15px 0;
+        }
+        th {
+            background: #667eea;
+            color: white;
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+        }
+        td {
+            padding: 12px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        tr:hover td {
+            background: #f8f9fa;
+        }
+        code {
+            background: #f0f0f0;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: 'Consolas', 'Monaco', monospace;
+            color: #d63384;
+        }
+        .result {
+            color: #28a745;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 13px;
+        }
+        .back-link {
+            display: inline-block;
+            margin-bottom: 20px;
+            color: #667eea;
+            text-decoration: none;
+            font-weight: 600;
+        }
+        .back-link:hover {
+            text-decoration: underline;
+        }
+        .copy {
+            background: #4caf50;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-top: 10px;
+            font-size: 12px;
+        }
+        .copy:hover {
+            background: #45a049;
+        }
+        .toast {
+            position: fixed;
+            top: 15%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.55);
+            color: white;
+            padding: 15px 30px;
+            border-radius: 8px;
+            font-size: 14px;
+            z-index: 1000;
+            animation: fadeIn 0.3s ease, fadeOut 0.3s ease 0.7s forwards;
+        }
+        .toast.success {
+            background: rgba(76, 175, 80, 0.7);
+        }
+        .toast.error {
+            background: rgba(244, 67, 54, 0.7);
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        @keyframes fadeOut {
+            from { opacity: 1; }
+            to { opacity: 0; }
+        }
+        .expr-cell {
+            display: flex;
+            align-items: center;
+        }
+        .copy-mini {
+            position: relative;
+            background: transparent;
+            color: #999;
+            border: none;
+            padding: 2px 4px;
+            cursor: pointer;
+            font-size: 12px;
+            margin-left: 6px;
+            opacity: 0.5;
+        }
+        .copy-mini:hover {
+            opacity: 1;
+            color: #666;
+        }
+        .copy-mini:hover::before {
+            content: '复制';
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #333;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            white-space: nowrap;
+            margin-bottom: 6px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="index.html" class="back-link">← 返回 JSONPath 提取工具</a>
+        <h1>JSONPath 语法完整示例</h1>
+
+        <h2>示例数据</h2>
+        <div class="example-data">
+<pre id="exampleJson">{
+  "store": {
+    "book": [
+      {
+        "category": "reference",
+        "author": "Nigel Rees",
+        "title": "Sayings of the Century",
+        "price": 8.95
+      },
+      {
+        "category": "fiction",
+        "author": "Evelyn Waugh",
+        "title": "Sword of Honour",
+        "price": 12.99
+      },
+      {
+        "category": "fiction",
+        "author": "Herman Melville",
+        "title": "Moby Dick",
+        "price": 8.99,
+        "isbn": "0-553-21311-3"
+      },
+      {
+        "category": "fiction",
+        "author": "J. R. R. Tolkien",
+        "title": "The Lord of the Rings",
+        "price": 22.99,
+        "isbn": "0-395-19395-8"
+      }
+    ],
+    "bicycle": {
+      "color": "red",
+      "price": 19.95
+    }
+  },
+  "expensive": 10
+}</pre>
+        </div>
+        <button class="copy" onclick="copyExample()">复制示例数据</button>
+
+        <h2>1. 根节点和当前节点</h2>
+        <table>
+            <tr>
+                <th>表达式</th>
+                <th>说明</th>
+                <th>结果</th>
+            </tr>
+            <tr>
+                <td class="expr-cell"><code>$</code><button class="copy-mini" onclick="copy('$')">📋</button></td>
+                <td>根节点</td>
+                <td class="result">返回整个 JSON 对象</td>
+            </tr>
+            <tr>
+                <td class="expr-cell"><code>@</code><button class="copy-mini" onclick="copy('@')">📋</button></td>
+                <td>当前节点（用于过滤表达式）</td>
+                <td class="result">见下方过滤表达式示例</td>
+            </tr>
+        </table>
+
+        <h2>2. 属性访问</h2>
+        <table>
+            <tr>
+                <th>表达式</th>
+                <th>说明</th>
+                <th>结果</th>
+            </tr>
+            <tr>
+                <td class="expr-cell"><code>$.store</code><button class="copy-mini" onclick="copy('$.store')">📋</button></td>
+                <td>获取 store 属性</td>
+                <td class="result">{ "book": [...], "bicycle": {...} }</td>
+            </tr>
+            <tr>
+                <td class="expr-cell"><code>$.store.bicycle</code><button class="copy-mini" onclick="copy('$.store.bicycle')">📋</button></td>
+                <td>获取 bicycle 属性</td>
+                <td class="result">{ "color": "red", "price": 19.95 }</td>
+            </tr>
+            <tr>
+                <td class="expr-cell"><code>$['store'][''book']</code><button class="copy-mini" onclick="copySingleQuote('store', 'book')">📋</button></td>
+                <td>使用方括号访问</td>
+                <td class="result">books 数组</td>
+            </tr>
+        </table>
+
+        <h2>3. 数组操作</h2>
+        <table>
+            <tr>
+                <th>表达式</th>
+                <th>说明</th>
+                <th>结果</th>
+            </tr>
+            <tr>
+                <td class="expr-cell"><code>$.store.book[0]</code><button class="copy-mini" onclick="copy('$.store.book[0]')">📋</button></td>
+                <td>第一个元素（索引从0开始）</td>
+                <td class="result">{ "category": "reference", ... }</td>
+            </tr>
+            <tr>
+                <td class="expr-cell"><code>$.store.book[-1]</code><button class="copy-mini" onclick="copy('$.store.book[-1]')">📋</button></td>
+                <td>最后一个元素</td>
+                <td class="result">{ "category": "fiction", "title": "The Lord of the Rings", ... }</td>
+            </tr>
+            <tr>
+                <td class="expr-cell"><code>$.store.book[0,2]</code><button class="copy-mini" onclick="copy('$.store.book[0,2]')">📋</button></td>
+                <td>指定多个索引</td>
+                <td class="result">[book[0], book[2]]</td>
+            </tr>
+            <tr>
+                <td class="expr-cell"><code>$.store.book[0:3]</code><button class="copy-mini" onclick="copy('$.store.book[0:3]')">📋</button></td>
+                <td>切片 [0,3)</td>
+                <td class="result">[book[0], book[1], book[2]]</td>
+            </tr>
+            <tr>
+                <td class="expr-cell"><code>$.store.book[:2]</code><button class="copy-mini" onclick="copy('$.store.book[:2]')">📋</button></td>
+                <td>从开始到索引2</td>
+                <td class="result">[book[0], book[1]]</td>
+            </tr>
+            <tr>
+                <td class="expr-cell"><code>$.store.book[2:]</code><button class="copy-mini" onclick="copy('$.store.book[2:]')">📋</button></td>
+                <td>从索引2到结束</td>
+                <td class="result">[book[2], book[3]]</td>
+            </tr>
+        </table>
+
+        <h2>4. 通配符</h2>
+        <table>
+            <tr>
+                <th>表达式</th>
+                <th>说明</th>
+                <th>结果</th>
+            </tr>
+            <tr>
+                <td class="expr-cell"><code>$.store.book[*].title</code><button class="copy-mini" onclick="copy('$.store.book[*].title')">📋</button></td>
+                <td>数组中所有元素的 title</td>
+                <td class="result">所有书籍标题数组</td>
+            </tr>
+            <tr>
+                <td class="expr-cell"><code>$.store.*</code><button class="copy-mini" onclick="copy('$.store.*')">📋</button></td>
+                <td>store 下所有子节点</td>
+                <td class="result">[books 数组, bicycle 对象]</td>
+            </tr>
+            <tr>
+                <td class="expr-cell"><code>$.*</code><button class="copy-mini" onclick="copy('$.*')">📋</button></td>
+                <td>根下所有子节点</td>
+                <td class="result">[store, expensive]</td>
+            </tr>
+        </table>
+
+        <h2>5. 递归搜索</h2>
+        <table>
+            <tr>
+                <th>表达式</th>
+                <th>说明</th>
+                <th>结果</th>
+            </tr>
+            <tr>
+                <td class="expr-cell"><code>$..author</code><button class="copy-mini" onclick="copy('$..author')">📋</button></td>
+                <td>递归查找所有 author</td>
+                <td class="result">所有作者名字数组</td>
+            </tr>
+            <tr>
+                <td class="expr-cell"><code>$..price</code><button class="copy-mini" onclick="copy('$..price')">📋</button></td>
+                <td>递归查找所有 price</td>
+                <td class="result">所有价格数组</td>
+            </tr>
+            <tr>
+                <td class="expr-cell"><code>$..book</code><button class="copy-mini" onclick="copy('$..book')">📋</button></td>
+                <td>递归查找 book</td>
+                <td class="result">books 数组</td>
+            </tr>
+        </table>
+
+        <h2>6. 过滤表达式</h2>
+        <table>
+            <tr>
+                <th>表达式</th>
+                <th>说明</th>
+                <th>结果</th>
+            </tr>
+            <tr>
+                <td class="expr-cell"><code>$.store.book[?(@.price < 10)]</code><button class="copy-mini" onclick="copy('$.store.book[?(@.price < 10)]')">📋</button></td>
+                <td>价格小于10的书</td>
+                <td class="result">[book[0], book[2]]</td>
+            </tr>
+            <tr>
+                <td class="expr-cell"><code>$.store.book[?(@.price > 20)]</code><button class="copy-mini" onclick="copy('$.store.book[?(@.price > 20)]')">📋</button></td>
+                <td>价格大于20的书</td>
+                <td class="result">[book[3]]</td>
+            </tr>
+            <tr>
+                <td class="expr-cell"><code>$.store.book[?(@.category == 'fiction')]</code><button class="copy-mini" onclick="copyWithSingleQuote('$.store.book[?(@.category == ', 'fiction', ')]')">📋</button></td>
+                <td>fiction 类别的书</td>
+                <td class="result">[book[1], book[2], book[3]]</td>
+            </tr>
+            <tr>
+                <td class="expr-cell"><code>$.store.book[?(@.isbn)]</code><button class="copy-mini" onclick="copy('$.store.book[?(@.isbn)]')">📋</button></td>
+                <td>有 isbn 字段的书</td>
+                <td class="result">[book[2], book[3]]</td>
+            </tr>
+        </table>
+
+        <h2>7. 逻辑运算符（过滤表达式中）</h2>
+        <table>
+            <tr>
+                <th>表达式</th>
+                <th>说明</th>
+                <th>结果</th>
+            </tr>
+            <tr>
+                <td class="expr-cell"><code>$.store.book[?(@.price >= 8 && @.price <= 10)]</code><button class="copy-mini" onclick="copy('$.store.book[?(@.price >= 8 && @.price <= 10)]')">📋</button></td>
+                <td>价格在8-10之间</td>
+                <td class="result">[book[0], book[2]]</td>
+            </tr>
+            <tr>
+                <td class="expr-cell"><code>$.store.book[?(@.category == 'reference' || @.price > 20)]</code><button class="copy-mini" onclick="copyWithSingleQuote('$.store.book[?(@.category == ', 'reference', ' || @.price > 20)]')">📋</button></td>
+                <td>reference 或 价格>20</td>
+                <td class="result">[book[0], book[3]]</td>
+            </tr>
+            <tr>
+                <td class="expr-cell"><code>$.store.book[?(!(@.isbn))]</code><button class="copy-mini" onclick="copy('$.store.book[?(!(@.isbn))]')">📋</button></td>
+                <td>没有 isbn 的书</td>
+                <td class="result">[book[0], book[1]]</td>
+            </tr>
+        </table>
+
+        <h2>8. 比较运算符</h2>
+        <table>
+            <tr>
+                <th>运算符</th>
+                <th>说明</th>
+                <th>示例</th>
+            </tr>
+            <tr>
+                <td><code>==</code></td>
+                <td>等于</td>
+                <td><code>?(@.type == 'user')</code></td>
+            </tr>
+            <tr>
+                <td><code>!=</code></td>
+                <td>不等于</td>
+                <td><code>?(@.status != 'deleted')</code></td>
+            </tr>
+            <tr>
+                <td><code><</code></td>
+                <td>小于</td>
+                <td><code>?(@.age < 18)</code></td>
+            </tr>
+            <tr>
+                <td><code><=</code></td>
+                <td>小于等于</td>
+                <td><code>?(@.score <= 100)</code></td>
+            </tr>
+            <tr>
+                <td><code>></code></td>
+                <td>大于</td>
+                <td><code>?(@.price > 10)</code></td>
+            </tr>
+            <tr>
+                <td><code>>=</code></td>
+                <td>大于等于</td>
+                <td><code>?(@.value >= 10)</code></td>
+            </tr>
+        </table>
+
+        <h2>常用组合示例</h2>
+        <table>
+            <tr>
+                <th>表达式</th>
+                <th>说明</th>
+                <th>结果</th>
+            </tr>
+            <tr>
+                <td class="expr-cell"><code>$.store.book[*].author</code><button class="copy-mini" onclick="copy('$.store.book[*].author')">📋</button></td>
+                <td>所有作者</td>
+                <td class="result">所有作者名字数组</td>
+            </tr>
+            <tr>
+                <td class="expr-cell"><code>$.store.book[?(@.price < 12)].title</code><button class="copy-mini" onclick="copy('$.store.book[?(@.price < 12)].title')">📋</button></td>
+                <td>价格<12的书名</td>
+                <td class="result">对应书籍的标题数组</td>
+            </tr>
+            <tr>
+                <td class="expr-cell"><code>$.store.bicycle.color</code><button class="copy-mini" onclick="copy('$.store.bicycle.color')">📋</button></td>
+                <td>自行车颜色</td>
+                <td class="result">"red"</td>
+            </tr>
+            <tr>
+                <td class="expr-cell"><code>$..book[?(@.price > 10)].title</code><button class="copy-mini" onclick="copy('$..book[?(@.price > 10)].title')">📋</button></td>
+                <td>递归查找价格>10的书名</td>
+                <td class="result">对应书籍的标题数组</td>
+            </tr>
+        </table>
+    </div>
+
+    <script>
+        function showToast(message, type) {
+            var toast = document.createElement('div');
+            toast.className = 'toast ' + (type || 'success');
+            toast.textContent = message;
+            document.body.appendChild(toast);
+
+            setTimeout(function() {
+                document.body.removeChild(toast);
+            }, 1000);
+        }
+
+        function copy(text) {
+            try {
+                navigator.clipboard.writeText(text).then(function() {
+                    showToast('复制成功！', 'success');
+                }).catch(function(err) {
+                    fallbackCopy(text);
+                });
+            } catch (e) {
+                fallbackCopy(text);
+            }
+        }
+
+        function copyWithSingleQuote(prefix, value, suffix) {
+            var text = prefix + "'" + value + "'" + suffix;
+            copy(text);
+        }
+
+        function copySingleQuote(prop1, prop2) {
+            var text = "$['" + prop1 + "']['" + prop2 + "']";
+            copy(text);
+        }
+
+        function fallbackCopy(text) {
+            var textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast('复制成功！', 'success');
+            } catch (e) {
+                showToast('复制失败，请手动复制', 'error');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        function copyExample() {
+            var text = document.getElementById('exampleJson').textContent;
+            copy(text);
+        }
+    </script>
+</body>
+</html>

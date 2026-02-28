@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JSONPath 简介</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f7fa;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            padding: 40px;
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 28px;
+        }
+        h2 {
+            color: #667eea;
+            margin: 30px 0 15px;
+            font-size: 20px;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+        h3 {
+            color: #555;
+            margin: 20px 0 10px;
+            font-size: 16px;
+        }
+        p {
+            margin: 15px 0;
+            color: #666;
+        }
+        .back-link {
+            display: inline-block;
+            margin-bottom: 20px;
+            color: #667eea;
+            text-decoration: none;
+            font-weight: 600;
+        }
+        .back-link:hover {
+            text-decoration: underline;
+        }
+        .help-link {
+            color: #667eea;
+            text-decoration: none;
+            font-weight: 600;
+        }
+        .help-link:hover {
+            text-decoration: underline;
+        }
+        .example-box {
+            background: #282a36;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 15px 0;
+            overflow-x: auto;
+        }
+        .example-box pre {
+            color: #f8f8f2;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 13px;
+        }
+        code {
+            background: #f0f0f0;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: 'Consolas', 'Monaco', monospace;
+            color: #d63384;
+            font-size: 13px;
+        }
+        .highlight {
+            background: #e8f4ff;
+            border-left: 4px solid #667eea;
+            padding: 15px 20px;
+            margin: 20px 0;
+            border-radius: 4px;
+        }
+        .highlight strong {
+            color: #667eea;
+        }
+        .feature-list {
+            list-style: none;
+            padding: 0;
+        }
+        .feature-list li {
+            padding: 10px 0;
+            padding-left: 30px;
+            position: relative;
+        }
+        .feature-list li:before {
+            content: '✓';
+            position: absolute;
+            left: 5px;
+            color: #4caf50;
+            font-weight: bold;
+        }
+        .comparison {
+            display: flex;
+            gap: 20px;
+            margin: 20px 0;
+        }
+        .comparison-item {
+            flex: 1;
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+        }
+        .comparison-item h4 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="index.html" class="back-link">← 返回 JSONPath 提取工具</a>
+        <h1>JSONPath 简介</h1>
+
+        <h2>什么是 JSONPath？</h2>
+        <p>
+            JSONPath 是一种用于查询和提取 JSON 数据的表达式语言，类似于 XML 文档的 XPath。
+            它提供了一种简洁、强大的方式来从复杂的 JSON 结构中定位和提取所需的数据。
+        </p>
+
+        <div class="highlight">
+            <strong>核心优势：</strong>JSONPath 让你可以用类似文件路径的语法，快速从嵌套的 JSON 对象或数组中提取数据，而无需编写复杂的遍历代码。
+        </div>
+
+        <h2>为什么使用 JSONPath？</h2>
+        <p>在处理 API 响应、配置文件、日志数据等 JSON 格式数据时，JSONPath 可以：</p>
+        <ul class="feature-list">
+            <li>简化数据提取逻辑，减少代码量</li>
+            <li>提高代码可读性和可维护性</li>
+            <li>支持灵活的查询条件（过滤、切片、通配符等）</li>
+            <li>便于调试和测试 JSON 数据结构</li>
+        </ul>
+
+        <h2>JSONPath 与传统遍历的对比</h2>
+
+        <div class="comparison">
+            <div class="comparison-item">
+                <h4>传统遍历方式</h4>
+                <div class="example-box">
+<pre style="color: #aaa;">// 获取所有书的标题
+var titles = [];
+for (var i = 0; i < data.store.book.length; i++) {
+    if (data.store.book[i].title) {
+        titles.push(data.store.book[i].title);
+    }
+}</pre>
+                </div>
+            </div>
+            <div class="comparison-item">
+                <h4>JSONPath 方式</h4>
+                <div class="example-box">
+<pre>$.store.book[*].title</pre>
+                </div>
+            </div>
+        </div>
+
+        <h2>基本语法</h2>
+        <p>JSONPath 语法从根节点 <code>$</code> 开始，使用点号 <code>.</code> 访问属性：</p>
+
+        <div class="example-box">
+<pre>{
+  "store": {
+    "book": [
+      { "title": "Book A", "price": 10 },
+      { "title": "Book B", "price": 20 }
+    ]
+  }
+}</pre>
+        </div>
+
+        <h3>常用表达式示例：</h3>
+        <ul class="feature-list" style="color: #555;">
+            <li><code>$</code> — 获取整个 JSON 对象</li>
+            <li><code>$.store</code> — 获取 store 属性</li>
+            <li><code>$.store.book[0]</code> — 获取第一本书</li>
+            <li><code>$.store.book[*].title</code> — 获取所有书的标题</li>
+            <li><code>$.store.book[?(@.price < 15)]</code> — 获取价格小于 15 的书</li>
+            <li><code>$..price</code> — 递归查找所有 price 属性</li>
+        </ul>
+
+        <h2>应用场景</h2>
+        <p>JSONPath 广泛应用于以下场景：</p>
+        <ul class="feature-list">
+            <li><strong>API 测试：</strong>从复杂的 API 响应中提取特定字段进行断言</li>
+            <li><strong>数据转换：</strong>从源 JSON 中提取字段映射到目标格式</li>
+            <li><strong>配置管理：</strong>从配置文件中读取特定配置项</li>
+            <li><strong>日志分析：</strong>从结构化日志中提取关键信息</li>
+            <li><strong>前端开发：</strong>从后端返回的数据中快速定位字段</li>
+        </ul>
+
+        <h2>学习资源</h2>
+        <p>想了解更多 JSONPath 语法和高级用法，请查看：</p>
+        <p>
+            <a href="jsonpath-help.html" class="help-link" target="_blank">→ JSONPath 语法完整示例</a>
+        </p>
+
+        <div class="highlight" style="background: #fff3e0; border-left-color: #ff9800;">
+            <strong>提示：</strong>使用本工具的"猜你想查"功能，可以根据输入的 JSON 数据自动生成常用的 JSONPath 表达式，帮助快速上手。
+        </div>
+    </div>
+</body>
+</html>

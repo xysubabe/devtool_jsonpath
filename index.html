@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JSONPath 提取工具</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/lib/codemirror.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/theme/dracula.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f7fa;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            padding: 40px;
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 28px;
+        }
+        .main-layout {
+            display: flex;
+            gap: 20px;
+            align-items: stretch;
+            height: 70vh;
+        }
+        .input-panel {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            height: 100%;
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 15px;
+        }
+        .result-panel {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 15px;
+        }
+        .suggestion-panel {
+            flex: 0 0 280px;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 15px;
+        }
+        .suggestion-list {
+            flex: 1;
+            overflow-y: auto;
+        }
+        .suggestion-item {
+            display: block;
+            padding: 6px 12px;
+            margin: 3px 0;
+            background: white;
+            border-radius: 6px;
+            color: #667eea;
+            text-decoration: none;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .suggestion-item:hover {
+            border: 2px solid #667eea;
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
+        }
+        .suggestion-item.selected {
+            border: 2px solid #667eea;
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
+        }
+        .suggestion-item strong {
+            display: block;
+            margin-bottom: 0;
+            line-height: 1.4;
+        }
+        .section-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #555;
+            margin-bottom: 8px;
+        }
+        .json-input-wrapper {
+            flex: 1;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+        }
+        .json-editor-container {
+            flex: 1;
+            min-height: 200px;
+        }
+        .CodeMirror {
+            height: 100% !important;
+            border: 2px solid #667eea;
+            border-radius: 8px;
+            font-size: 13px;
+        }
+        .input-group {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        input[type="text"] {
+            flex: 1;
+            min-width: 0;
+            padding: 10px 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .btn-format {
+            background: #f093fb;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+        .btn-format:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(240, 147, 251, 0.4);
+        }
+        .btn-extract {
+            background: #667eea;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .btn-extract:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        .btn-copy {
+            background: #4caf50;
+            color: white;
+        }
+        .btn-copy:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(76, 175, 80, 0.4);
+        }
+        .toast {
+            position: fixed;
+            top: 15%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.55);
+            color: white;
+            padding: 15px 30px;
+            border-radius: 8px;
+            font-size: 14px;
+            z-index: 1000;
+            animation: fadeIn 0.3s ease, fadeOut 0.3s ease 0.7s forwards;
+        }
+        .toast.success {
+            background: rgba(76, 175, 80, 0.7);
+        }
+        .toast.error {
+            background: rgba(244, 67, 54, 0.7);
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        @keyframes fadeOut {
+            from { opacity: 1; }
+            to { opacity: 0; }
+        }
+        .result-area {
+            flex: 1;
+            background: white;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 15px;
+            min-height: 200px;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 13px;
+            white-space: pre-wrap;
+            word-break: break-all;
+            color: #333;
+            overflow: auto;
+        }
+        .result-area.success { border-color: #4caf50; }
+        .result-area.error { border-color: #f44336; }
+        .placeholder { color: #999; font-style: italic; }
+        .help-links {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+        .help-link {
+            color: #667eea;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 600;
+        }
+        .help-link:hover {
+            text-decoration: underline;
+            color: #764ba2;
+        }
+        .json-error {
+            display: none;
+            background: #fee;
+            color: #c0392b;
+            padding: 10px 15px;
+            border-radius: 6px;
+            margin-bottom: 10px;
+            font-size: 13px;
+            border-left: 4px solid #c0392b;
+        }
+        .json-error.show {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>JSONPath 提取工具</h1>
+        <div class="help-links">
+            <a href="jsonpath-intro.html" class="help-link" target="_blank">JSONPath 简介</a>
+            <a href="jsonpath-help.html" class="help-link" target="_blank">JSONPath 语法完整示例</a>
+        </div>
+        <div class="main-layout">
+            <!-- 输入 面板 -->
+            <div class="input-panel">
+                <div class="json-input-wrapper">
+                    <div class="section-title">JSON 输入</div>
+                    <div class="json-editor-container">
+                        <textarea id="jsonInput" style="height: 100%;width:100%"></textarea>
+                    </div>
+                    <div id="jsonError" class="json-error"></div>
+                    <div style="margin-top: 10px; display: flex; gap: 10px;">
+                        <button class="btn-format" id="formatBtn">格式化 JSON</button>
+                        <button class="btn-copy" id="copyJsonBtn">复制</button>
+                    </div>
+                </div>
+                <div>
+                    <div class="section-title">JSONPath 语法</div>
+                    <div class="input-group">
+                        <input type="text" id="jsonpathInput" placeholder="请输入 JSONPath，例如：$.store.book[*].title">
+                        <button class="btn-extract" id="extractBtn">提取</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 智能建议列 面板 -->
+            <div class="suggestion-panel">
+                <div class="section-title">猜你想查</div>
+                <div id="suggestionList" class="suggestion-list">
+                    <p style="color: #999; font-size: 12px;">点击"格式化JSON"生成建议</p>
+                </div>
+            </div>
+
+            <!-- 提取结果 面板 -->
+            <div class="result-panel">
+                <div class="section-title">提取结果</div>
+                <div id="resultArea" class="result-area placeholder">结果将在这里显示...</div>
+                <div style="margin-top: 10px;">
+                    <button class="btn-copy" id="copyResultBtn">复制</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/codemirror.compressed@5.65.16/lib/codemirror.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/codemirror.compressed@5.65.16/mode/javascript/javascript.min.js"></script>
+
+    <script>
+        // JSONPath 实现
+        var JSONPathLib = function() {
+            var evaluate = function(obj, path) {
+                if (!path || path === '$') return [obj];
+
+                // 移除开头的 $
+                if (path.startsWith('$..')) {
+                    // 递归搜索：$..author -> ..author
+                    path = path.substring(1);
+                } else if (path.startsWith('$.') || path === '$') {
+                    // 普通路径：$.store -> .store
+                    path = path.substring(2);
+                } else if (path.startsWith('$')) {
+                    // $xxx -> xxx
+                    path = path.substring(1);
+                }
+
+                var parts = parsePath(path);
+                var result = [obj];
+
+                for (var i = 0; i < parts.length; i++) {
+                    var part = parts[i];
+                    var next = [];
+
+                    for (var j = 0; j < result.length; j++) {
+                        var val = result[j];
+                        var items = processPart(val, part);
+                        next = next.concat(items);
+                    }
+
+                    result = next;
+                    if (result.length === 0) return [];
+                }
+
+                return result;
+            };
+
+            var parsePath = function(path) {
+                var parts = [];
+                var i = 0;
+
+                while (i < path.length) {
+                    if (path[i] === '.') {
+                        i++;
+                        // 递归搜索 ..
+                        if (path[i] === '.') {
+                            i++;
+                            var name = '';
+                            while (i < path.length && path[i] !== '.' && path[i] !== '[') {
+                                name += path[i];
+                                i++;
+                            }
+                            if (name) parts.push({ type: 'descendant', value: name });
+                        } else if (path[i] === '*') {
+                            parts.push({ type: 'wildcard' });
+                            i++;
+                        } else {
+                            var name = '';
+                            while (i < path.length && path[i] !== '.' && path[i] !== '[') {
+                                name += path[i];
+                                i++;
+                            }
+                            if (name) parts.push({ type: 'prop', value: name });
+                        }
+                    } else if (path[i] === '[') {
+                        var end = path.indexOf(']', i);
+                        if (end === -1) break;
+                        var inner = path.substring(i + 1, end);
+                        i = end + 1;
+
+                        if (inner === '*') {
+                            parts.push({ type: 'all' });
+                        } else if (inner.startsWith('?')) {
+                            parts.push({ type: 'filter', value: inner.substring(1) });
+                        } else if (inner.includes(':')) {
+                            var sliceParts = inner.split(':');
+                            parts.push({
+                                type: 'slice',
+                                start: sliceParts[0] ? parseInt(sliceParts[0]) : 0,
+                                end: sliceParts[1] ? parseInt(sliceParts[1]) : null
+                            });
+                        } else {
+                            var indices = inner.split(',').map(function(s) {
+                                return parseInt(s.trim());
+                            });
+                            parts.push({ type: 'index', value: indices });
+                        }
+                    } else if (path[i] === '*') {
+                        // 单独的 * 在开头（如 $.* 被处理成 *）
+                        parts.push({ type: 'wildcard' });
+                        i++;
+                    } else if (i === 0) {
+                        var name = '';
+                        while (i < path.length && path[i] !== '.' && path[i] !== '[') {
+                            name += path[i];
+                            i++;
+                        }
+                        if (name) parts.push({ type: 'prop', value: name });
+                    } else {
+                        i++;
+                    }
+                }
+
+                return parts;
+            };
+
+            var processPart = function(val, part) {
+                var result = [];
+
+                if (part.type === 'prop') {
+                    if (val && typeof val === 'object' && part.value in val) {
+                        result.push(val[part.value]);
+                    }
+                } else if (part.type === 'all') {
+                    if (Array.isArray(val)) {
+                        result = result.concat(val);
+                    } else if (val && typeof val === 'object') {
+                        var keys = Object.keys(val);
+                        for (var i = 0; i < keys.length; i++) {
+                            result.push(val[keys[i]]);
+                        }
+                    }
+                } else if (part.type === 'wildcard') {
+                    if (val && typeof val === 'object') {
+                        var keys = Object.keys(val);
+                        for (var i = 0; i < keys.length; i++) {
+                            result.push(val[keys[i]]);
+                        }
+                    }
+                } else if (part.type === 'descendant') {
+                    // 递归搜索：深度优先遍历，查找所有匹配的属性
+                    function deepSearch(obj, propName) {
+                        if (!obj || typeof obj !== 'object') return;
+                        // 检查当前层是否包含该属性
+                        if (propName in obj) {
+                            result.push(obj[propName]);
+                        }
+                        // 递归遍历所有子节点
+                        var keys = Object.keys(obj);
+                        for (var i = 0; i < keys.length; i++) {
+                            deepSearch(obj[keys[i]], propName);
+                        }
+                    }
+                    deepSearch(val, part.value);
+                } else if (part.type === 'index') {
+                    if (Array.isArray(val)) {
+                        for (var i = 0; i < part.value.length; i++) {
+                            var idx = part.value[i];
+                            if (idx < 0) idx = val.length + idx;
+                            if (idx >= 0 && idx < val.length) {
+                                result.push(val[idx]);
+                            }
+                        }
+                    }
+                } else if (part.type === 'slice') {
+                    if (Array.isArray(val)) {
+                        var start = part.start;
+                        var end = part.end;
+                        if (start < 0) start = val.length + start;
+                        if (end < 0) end = val.length + end;
+                        if (end === null) end = val.length;
+                        for (var i = start; i < end; i++) {
+                            if (i >= 0 && i < val.length) {
+                                result.push(val[i]);
+                            }
+                        }
+                    }
+                } else if (part.type === 'filter') {
+                    if (Array.isArray(val)) {
+                        var filterFn = createFilter(part.value);
+                        for (var i = 0; i < val.length; i++) {
+                            if (filterFn(val[i])) {
+                                result.push(val[i]);
+                            }
+                        }
+                    }
+                }
+
+                return result;
+            };
+
+            var createFilter = function(filterStr) {
+                var getFilterValue = function(item, prop) {
+                    var val = item[prop];
+                    // 如果属性不存在，返回 undefined
+                    if (val === undefined) return 'undefined';
+                    // 所有字符串值都用引号包裹，确保字符串比较
+                    if (typeof val === 'string') {
+                        return '"' + val + '"';
+                    }
+                    return String(val);
+                };
+
+                return function(item) {
+                    var expr = filterStr;
+                    // 一次性替换 @.xxx 和 !@.xxx，避免重复替换问题
+                    expr = expr.replace(/[!]?@\.(\w+)/g, function(match, prop) {
+                        var hasNot = match.startsWith('!');
+                        var val = getFilterValue(item, prop);
+                        return hasNot ? ('!' + val) : val;
+                    });
+                    try {
+                        return eval(expr);
+                    } catch (e) {
+                        return false;
+                    }
+                };
+            };
+
+            return { evaluate: evaluate };
+        }();
+
+        // 全局变量
+        var jsonEditor = null;
+        var resultArea = null;
+        var jsonpathInput = null;
+        var suggestionList = null;
+        var selectedSuggestionItem = null; // 当前选中的建议项
+
+        function showResult(content, type) {
+            resultArea.className = 'result-area';
+            if (type) {
+                resultArea.classList.add(type);
+            } else {
+                resultArea.classList.add('placeholder');
+            }
+            resultArea.textContent = content;
+        }
+
+        // 生成 JSONPath 建议
+        function generateSuggestions(jsonObj) {
+            var suggestions = [];
+            var suggestionsMap = {};
+
+            // 辅助函数：添加建议（避免重复）
+            function addSuggestion(expr, desc) {
+                if (!suggestionsMap[expr]) {
+                    suggestionsMap[expr] = true;
+                    suggestions.push({ expr: expr, desc: desc });
+                }
+            }
+
+            // 获取数组第一个对象类型的属性
+            function getArrayProperties(arr) {
+                if (!arr || arr.length === 0) return null;
+                var first = arr[0];
+                if (typeof first !== 'object' || first === null || Array.isArray(first)) return null;
+                return {
+                    props: Object.keys(first),
+                    item: first
+                };
+            }
+
+            // 获取数值类型属性名（包括数字类型和字符串形式的数字，但限制长度）
+            function getNumericProperty(item) {
+                for (var prop in item) {
+                    var val = item[prop];
+                    // 数字类型
+                    if (typeof val === 'number') return prop;
+                    // 字符串形式的数字，且长度不超过10位（避免将长ID当作数值）
+                    if (typeof val === 'string' && /^\-?\d+(\.\d+)?$/.test(val) && val.length <= 10) return prop;
+                }
+                return null;
+            }
+
+            // 获取字符串类型属性名（非 id/name，且不是字符串形式的短数字）
+            function getStringProperty(item) {
+                for (var prop in item) {
+                    var val = item[prop];
+                    // 必须是字符串类型
+                    if (typeof val !== 'string') continue;
+                    // 跳过 id/name
+                    if (prop === 'id' || prop === 'name') continue;
+                    // 跳过字符串形式的短数字（长度不超过10位）
+                    if (/^\-?\d+(\.\d+)?$/.test(val) && val.length <= 10) continue;
+                    return prop;
+                }
+                return null;
+            }
+
+            // 判断一个值是否为数值（包括数字类型和字符串形式的短数字）
+            function isNumericValue(val) {
+                if (typeof val === 'number') return true;
+                if (typeof val === 'string' && /^\-?\d+(\.\d+)?$/.test(val) && val.length <= 10) return true;
+                return false;
+            }
+
+            // 将值转换为数字
+            function toNumber(val) {
+                if (typeof val === 'number') return val;
+                if (typeof val === 'string') return parseFloat(val);
+                return 0;
+            }
+
+            function analyze(path, value) {
+                if (!value) return;
+
+                // 对象：添加属性访问建议
+                if (typeof value === 'object' && !Array.isArray(value)) {
+                    var keys = Object.keys(value);
+
+                    // 1. 属性访问 - 每层只取一个示例
+                    if (keys.length > 0 && path !== '$') {
+                        var firstKey = keys[0];
+                        var pathDisplay = path.replace(/^\$\./, '').replace(/^\$/, '');
+                        addSuggestion(path, '获取 ' + pathDisplay);
+                    }
+
+                    // 2. 通配符 - 每层只添加一次
+                    if (!suggestionsMap[path + '.*']) {
+                        var pathDisplay = path.replace(/^\$\./, '').replace(/^\$/, '');
+                        addSuggestion(path + '.*', pathDisplay + ' JSON串所有属性值');
+                    }
+
+                    keys.forEach(function(key) {
+                        var childValue = value[key];
+                        var childPath = path + '.' + key;
+                        var childPathDisplay = childPath.replace(/^\$\./, '').replace(/^\$/, '');
+
+                        // 如果是数组
+                        if (Array.isArray(childValue) && childValue.length > 0) {
+                            var arrInfo = getArrayProperties(childValue);
+
+                            // 3. 数组索引 - 只取第一个数组的前几个
+                            if (childValue.length > 0) {
+                                addSuggestion(childPath + '[0]', childPathDisplay + '数组的第一项');
+                            }
+                            if (childValue.length > 1) {
+                                addSuggestion(childPath + '[-1]', childPathDisplay + '数组的最后一项');
+                            }
+
+                            // 4. 数组切片 - 只取一个示例
+                            if (childValue.length > 2) {
+                                addSuggestion(childPath + '[0:3]', childPathDisplay + '数组的前3项');
+                            }
+
+                            // 5. 通配符 [*] - 只取一个示例
+                            if (!suggestionsMap[childPath + '[*]']) {
+                                addSuggestion(childPath + '[*]', childPathDisplay + '数组的所有项');
+                            }
+
+                            // 如果数组元素是对象
+                            if (arrInfo) {
+                                var props = arrInfo.props;
+                                var item = arrInfo.item;
+                                var prop = props[0];
+
+                                // 6. 数组属性访问 - 只取第一个属性
+                                if (prop) {
+                                    addSuggestion(childPath + '[*].' + prop, childPathDisplay + '数组元素的 ' + prop);
+                                }
+
+                                // 7. 过滤表达式 - 数值比较（生成多种运算符）
+                                var numProp = getNumericProperty(item);
+                                if (numProp && isNumericValue(item[numProp])) {
+                                    var threshold = Math.floor(toNumber(item[numProp]));
+                                    // 生成多种比较方式，覆盖不同场景
+                                    addSuggestion(childPath + '[?(@.' + numProp + ' >= ' + threshold + ')]', numProp + ' 大于等于 ' + threshold);
+                                    addSuggestion(childPath + '[?(@.' + numProp + ' < ' + threshold + ')]', numProp + ' 小于 ' + threshold);
+                                }
+
+                                // 8. 过滤表达式 - 字符串匹配
+                                var strProp = getStringProperty(item);
+                                if (strProp && typeof item[strProp] === 'string') {
+                                    var strVal = item[strProp];
+                                    addSuggestion(childPath + "[?(@." + strProp + " == '" + strVal + "')]", strProp + " 为 '" + strVal + "'");
+                                    addSuggestion(childPath + "[?(@." + strProp + " != '" + strVal + "')]", strProp + " 不为 '" + strVal + "'");
+                                }
+
+                                // 9. 过滤表达式 - 逻辑运算符 && 或 ||
+                                if (numProp && strProp && isNumericValue(item[numProp]) && typeof item[strProp] === 'string') {
+                                    addSuggestion(childPath + "[?(@." + numProp + " >= 0 && @." + strProp + " == '" + item[strProp] + "')]", '条件组合');
+                                }
+
+                                // 10. 检测字段存在性
+                                var allProps = {};
+                                var partialProps = {};
+                                childValue.forEach(function(arrItem) {
+                                    if (typeof arrItem !== 'object' || arrItem === null || Array.isArray(arrItem)) return;
+                                    var props = Object.keys(arrItem);
+                                    props.forEach(function(p) {
+                                        allProps[p] = true;
+                                    });
+                                });
+                                // 找出部分存在的属性
+                                for (var p in allProps) {
+                                    var hasCount = 0;
+                                    var missingCount = 0;
+                                    childValue.forEach(function(arrItem) {
+                                        if (typeof arrItem !== 'object' || arrItem === null || Array.isArray(arrItem)) return;
+                                        if (p in arrItem) {
+                                            hasCount++;
+                                        } else {
+                                            missingCount++;
+                                        }
+                                    });
+                                    if (hasCount > 0 && missingCount > 0) {
+                                        addSuggestion(childPath + '[?(@.' + p + ')]', childPathDisplay + '数组中有 ' + p + ' 属性');
+                                        addSuggestion(childPath + '[?(!@.' + p + ')]', childPathDisplay + '数组中没有 ' + p + ' 属性');
+                                        break; // 只取一个示例
+                                    }
+                                }
+                            }
+                        }
+
+                        // 递归分析子对象（深度限制，避免过深）
+                        var depth = (path.match(/\./g) || []).length;
+                        if (depth < 3) {
+                            analyze(childPath, childValue);
+                        }
+                    });
+                }
+
+                // 数组（根节点是数组的情况）
+                if (Array.isArray(value) && path === '$') {
+                    var arrInfo = getArrayProperties(value);
+                    if (value.length > 0) {
+                        addSuggestion('$[0]', '根数组第一项');
+                        addSuggestion('$[*]', '根数组所有项');
+                    }
+                    if (arrInfo && arrInfo.props.length > 0) {
+                        addSuggestion('$[*].' + arrInfo.props[0], '根数组元素的 ' + arrInfo.props[0]);
+                    }
+                }
+            }
+
+            // 10. 递归搜索 - 查找所有出现的某个属性名
+            function findCommonProperty(obj) {
+                var propCounts = {};
+                function traverse(o) {
+                    if (!o || typeof o !== 'object') return;
+                    Object.keys(o).forEach(function(k) {
+                        propCounts[k] = (propCounts[k] || 0) + 1;
+                        traverse(o[k]);
+                    });
+                }
+                traverse(obj);
+                var maxProp = null, maxCount = 0;
+                for (var prop in propCounts) {
+                    if (propCounts[prop] > maxCount && prop !== 'id' && prop !== 'name') {
+                        maxProp = prop;
+                        maxCount = propCounts[prop];
+                    }
+                }
+                if (maxProp && maxCount > 1) {
+                    return maxProp;
+                }
+                return null;
+            }
+
+            var commonProp = findCommonProperty(jsonObj);
+            if (commonProp) {
+                addSuggestion('$..' + commonProp, '递归搜索所有 ' + commonProp);
+            }
+
+            analyze('$', jsonObj);
+            return suggestions;
+        }
+
+        // 渲染建议列表
+        function renderSuggestions(suggestions) {
+            suggestionList.innerHTML = '';
+
+            if (suggestions.length === 0) {
+                suggestionList.innerHTML = '<p style="color: #999; font-size: 12px;">未找到可生成的建议</p>';
+                return;
+            }
+
+            suggestions.forEach(function(item) {
+                var link = document.createElement('a');
+                link.className = 'suggestion-item';
+                link.innerHTML = '<strong>' + item.desc + '</strong><br><span style="color: #888; font-size: 11px;">' + item.expr + '</span>';
+                link.onclick = function() {
+                    // 移除之前选中项的高亮
+                    if (selectedSuggestionItem) {
+                        selectedSuggestionItem.classList.remove('selected');
+                    }
+                    // 高亮当前选中项
+                    link.classList.add('selected');
+                    selectedSuggestionItem = link;
+
+                    // 填充 JSONPath 并执行提取
+                    jsonpathInput.value = item.expr;
+                    extract();
+                };
+                suggestionList.appendChild(link);
+            });
+        }
+
+        function formatJSON() {
+            var jsonStr = jsonEditor.getValue().trim();
+
+            if (!jsonStr) {
+                showResult('请输入 JSON 字符串', 'error');
+                return;
+            }
+
+            try {
+                var jsonObj = JSON.parse(jsonStr);
+                jsonEditor.setValue(JSON.stringify(jsonObj, null, 2));
+                showResult('JSON 格式化成功！', 'success');
+
+                // 重置选中状态
+                selectedSuggestionItem = null;
+
+                // 生成智能建议
+                var suggestions = generateSuggestions(jsonObj);
+                renderSuggestions(suggestions);
+            } catch (e) {
+                showResult('JSON 格式错误: ' + e.message, 'error');
+                // 清空建议列表
+                suggestionList.innerHTML = '<p style="color: #999; font-size: 12px;">点击"格式化JSON"生成建议</p>';
+            }
+        }
+
+        function extract() {
+            var jsonpath = jsonpathInput.value.trim();
+            var jsonStr = jsonEditor.getValue().trim();
+
+            if (!jsonStr) {
+                showResult('请输入 JSON 字符串', 'error');
+                return;
+            }
+
+            if (!jsonpath) {
+                showResult('请输入 JSONPath 语法', 'error');
+                return;
+            }
+
+            try {
+                var jsonObj = JSON.parse(jsonStr);
+                var result = JSONPathLib.evaluate(jsonObj, jsonpath);
+
+                if (result === undefined || result === null || (Array.isArray(result) && result.length === 0)) {
+                    showResult('未找到匹配的结果');
+                } else {
+                    var resultJson = JSON.stringify(result, null, 2);
+                    showResult(resultJson, 'success');
+                }
+            } catch (e) {
+                showResult('提取失败: ' + e.message, 'error');
+            }
+        }
+
+        function showToast(message, type) {
+            var toast = document.createElement('div');
+            toast.className = 'toast ' + (type || 'success');
+            toast.textContent = message;
+            document.body.appendChild(toast);
+
+            setTimeout(function() {
+                document.body.removeChild(toast);
+            }, 1000);
+        }
+
+        function copyToClipboard(text) {
+            // 降级方案：使用 execCommand
+            function fallbackCopy() {
+                var textarea = document.createElement('textarea');
+                textarea.value = text;
+                textarea.style.position = 'fixed';
+                textarea.style.left = '-9999px';
+                textarea.style.top = '0';
+                document.body.appendChild(textarea);
+                textarea.focus();
+                textarea.select();
+                try {
+                    var successful = document.execCommand('copy');
+                    if (successful) {
+                        showToast('复制成功！', 'success');
+                    } else {
+                        throw new Error('execCommand 复制失败');
+                    }
+                } catch (e) {
+                    console.error('复制失败(降级方案):', e);
+                    showToast('复制失败，请手动复制', 'error');
+                }
+                document.body.removeChild(textarea);
+            }
+
+            // 检查 Clipboard API 是否可用
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                try {
+                    navigator.clipboard.writeText(text).then(function() {
+                        showToast('复制成功！', 'success');
+                    }).catch(function(err) {
+                        console.error('Clipboard API 失败，尝试降级方案:', err);
+                        fallbackCopy();
+                    });
+                } catch (e) {
+                    console.error('Clipboard API 调用出错:', e);
+                    fallbackCopy();
+                }
+            } else {
+                console.log('Clipboard API 不可用，使用降级方案');
+                fallbackCopy();
+            }
+        }
+
+        function copyJson() {
+            var jsonStr = jsonEditor.getValue();
+            copyToClipboard(jsonStr);
+        }
+
+        function copyResult() {
+            var resultText = resultArea.textContent;
+            if (!resultText || resultText === '结果将在这里显示...') {
+                showToast('没有可复制的内容', 'error');
+                return;
+            }
+            copyToClipboard(resultText);
+        }
+
+        // 初始化
+        window.onload = function() {
+            resultArea = document.getElementById('resultArea');
+            jsonpathInput = document.getElementById('jsonpathInput');
+            suggestionList = document.getElementById('suggestionList');
+
+            try {
+                jsonEditor = CodeMirror.fromTextArea(document.getElementById('jsonInput'), {
+                    mode: { name: 'javascript', json: true },
+                    theme: 'dracula',
+                    lineNumbers: true,
+                    indentUnit: 2,
+                    tabSize: 2,
+                    lineWrapping: true
+                });
+
+                // 监听内容变化，实时校验 JSON
+                jsonEditor.on('change', function() {
+                    validateJson();
+                });
+
+                var exampleJson = '{\n  "store": {\n    "book": [\n      {\n        "category": "reference",\n        "author": "Nigel Rees",\n        "title": "Sayings of the Century",\n        "price": 8.95\n      },\n      {\n        "category": "fiction",\n        "author": "Evelyn Waugh",\n        "title": "Sword of Honour",\n        "price": 12.99\n      },\n      {\n        "category": "fiction",\n        "author": "Herman Melville",\n        "title": "Moby Dick",\n        "price": 8.99,\n        "isbn": "0-553-21311-3"\n      }\n    ],\n    "bicycle": {\n      "color": "red",\n      "price": 19.95\n    }\n  }\n}';
+                jsonEditor.setValue(exampleJson);
+            } catch (e) {
+                console.error('CodeMirror 初始化失败:', e);
+                document.getElementById('jsonInput').value = '{\n  "store": {\n    "book": [\n      { "category": "reference", "title": "Book A" },\n      { "category": "fiction", "title": "Book B" }\n    ]\n  }\n}';
+                jsonEditor = {
+                    getValue: function() { return document.getElementById('jsonInput').value; },
+                    setValue: function(v) { document.getElementById('jsonInput').value = v; }
+                };
+            }
+
+            document.getElementById('formatBtn').onclick = formatJSON;
+            document.getElementById('extractBtn').onclick = extract;
+            document.getElementById('copyJsonBtn').onclick = copyJson;
+            document.getElementById('copyResultBtn').onclick = copyResult;
+
+            // 初始化时执行一次校验
+            validateJson();
+
+            console.log('初始化完成');
+        };
+
+        // 实时校验 JSON 格式
+        function validateJson() {
+            var jsonErrorDiv = document.getElementById('jsonError');
+            if (!jsonErrorDiv) return;
+
+            var jsonStr = jsonEditor.getValue().trim();
+
+            if (!jsonStr) {
+                jsonErrorDiv.classList.remove('show');
+                return;
+            }
+
+            try {
+                JSON.parse(jsonStr);
+                jsonErrorDiv.classList.remove('show');
+            } catch (e) {
+                jsonErrorDiv.textContent = 'JSON 格式错误: ' + e.message;
+                jsonErrorDiv.classList.add('show');
+            }
+        }
+    </script>
+</body>
+</html>
