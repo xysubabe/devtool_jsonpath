@@ -4,8 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>JSONPath 提取工具</title>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/lib/codemirror.min.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/theme/dracula.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/dracula.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/javascript/javascript.min.js"></script>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
@@ -197,23 +199,6 @@
             from { opacity: 1; }
             to { opacity: 0; }
         }
-        .result-area {
-            flex: 1;
-            background: white;
-            border: 2px solid #e0e0e0;
-            border-radius: 8px;
-            padding: 15px;
-            min-height: 200px;
-            font-family: 'Consolas', 'Monaco', monospace;
-            font-size: 13px;
-            white-space: pre-wrap;
-            word-break: break-all;
-            color: #333;
-            overflow: auto;
-        }
-        .result-area.success { border-color: #4caf50; }
-        .result-area.error { border-color: #f44336; }
-        .placeholder { color: #999; font-style: italic; }
         .help-links {
             display: flex;
             gap: 15px;
@@ -263,7 +248,6 @@
                     <div id="jsonError" class="json-error"></div>
                     <div style="margin-top: 10px; display: flex; gap: 10px;">
                         <button class="btn-format" id="formatBtn">格式化 JSON</button>
-                        <button class="btn-copy" id="copyJsonBtn">复制</button>
                     </div>
                 </div>
                 <div>
@@ -286,16 +270,15 @@
             <!-- 提取结果 面板 -->
             <div class="result-panel">
                 <div class="section-title">提取结果</div>
-                <div id="resultArea" class="result-area placeholder">结果将在这里显示...</div>
+                <div class="json-editor-container">
+                    <textarea id="resultArea" style="height: 100%;width:100%"></textarea>
+                </div>
                 <div style="margin-top: 10px;">
                     <button class="btn-copy" id="copyResultBtn">复制</button>
                 </div>
             </div>
         </div>
     </div>
-
-    <script src="https://cdn.jsdelivr.net/npm/codemirror.compressed@5.65.16/lib/codemirror.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/codemirror.compressed@5.65.16/mode/javascript/javascript.min.js"></script>
 
     <script>
         // JSONPath 实现
@@ -512,19 +495,24 @@
 
         // 全局变量
         var jsonEditor = null;
-        var resultArea = null;
+        var resultEditor = null;
         var jsonpathInput = null;
         var suggestionList = null;
         var selectedSuggestionItem = null; // 当前选中的建议项
 
         function showResult(content, type) {
-            resultArea.className = 'result-area';
-            if (type) {
-                resultArea.classList.add(type);
+            if (typeof content === 'string') {
+                try {
+                    // 尝试解析为 JSON 并格式化
+                    var jsonObj = JSON.parse(content);
+                    resultEditor.setValue(JSON.stringify(jsonObj, null, 2));
+                } catch (e) {
+                    // 不是有效 JSON，直接显示
+                    resultEditor.setValue(content);
+                }
             } else {
-                resultArea.classList.add('placeholder');
+                resultEditor.setValue(JSON.stringify(content, null, 2));
             }
-            resultArea.textContent = content;
         }
 
         // 生成 JSONPath 建议
@@ -903,7 +891,7 @@
         }
 
         function copyResult() {
-            var resultText = resultArea.textContent;
+            var resultText = resultEditor.getValue();
             if (!resultText || resultText === '结果将在这里显示...') {
                 showToast('没有可复制的内容', 'error');
                 return;
@@ -913,7 +901,6 @@
 
         // 初始化
         window.onload = function() {
-            resultArea = document.getElementById('resultArea');
             jsonpathInput = document.getElementById('jsonpathInput');
             suggestionList = document.getElementById('suggestionList');
 
@@ -932,8 +919,19 @@
                     validateJson();
                 });
 
+                resultEditor = CodeMirror.fromTextArea(document.getElementById('resultArea'), {
+                    mode: { name: 'javascript', json: true },
+                    theme: 'dracula',
+                    lineNumbers: true,
+                    indentUnit: 2,
+                    tabSize: 2,
+                    lineWrapping: true,
+                    readOnly: true
+                });
+
                 var exampleJson = '{\n  "store": {\n    "book": [\n      {\n        "category": "reference",\n        "author": "Nigel Rees",\n        "title": "Sayings of the Century",\n        "price": 8.95\n      },\n      {\n        "category": "fiction",\n        "author": "Evelyn Waugh",\n        "title": "Sword of Honour",\n        "price": 12.99\n      },\n      {\n        "category": "fiction",\n        "author": "Herman Melville",\n        "title": "Moby Dick",\n        "price": 8.99,\n        "isbn": "0-553-21311-3"\n      }\n    ],\n    "bicycle": {\n      "color": "red",\n      "price": 19.95\n    }\n  }\n}';
                 jsonEditor.setValue(exampleJson);
+                resultEditor.setValue('结果将在这里显示...');
             } catch (e) {
                 console.error('CodeMirror 初始化失败:', e);
                 document.getElementById('jsonInput').value = '{\n  "store": {\n    "book": [\n      { "category": "reference", "title": "Book A" },\n      { "category": "fiction", "title": "Book B" }\n    ]\n  }\n}';
@@ -941,11 +939,14 @@
                     getValue: function() { return document.getElementById('jsonInput').value; },
                     setValue: function(v) { document.getElementById('jsonInput').value = v; }
                 };
+                resultEditor = {
+                    getValue: function() { return document.getElementById('resultArea').value; },
+                    setValue: function(v) { document.getElementById('resultArea').value = v; }
+                };
             }
 
             document.getElementById('formatBtn').onclick = formatJSON;
             document.getElementById('extractBtn').onclick = extract;
-            document.getElementById('copyJsonBtn').onclick = copyJson;
             document.getElementById('copyResultBtn').onclick = copyResult;
 
             // 初始化时执行一次校验
